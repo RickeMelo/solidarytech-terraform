@@ -30,7 +30,7 @@ jobs:
 
       # DevSecOps: scan de misconfiguration do IaC (SAST de Terraform)
       - name: Trivy config scan
-        uses: aquasecurity/trivy-action@<TAG_QUE_EXISTE>
+        uses: aquasecurity/trivy-action@0.35.0
         with:
           scan-type: config
           scan-ref: .
