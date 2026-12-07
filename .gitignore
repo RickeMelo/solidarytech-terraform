@@ -1,0 +1,23 @@
+# Terraform local
+**/.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# NÃO ignorar o lock file (versionar garante providers reprodutíveis)
+# NÃO ignorar envs/*.tfvars (não contêm segredos; o DR precisa estar no repo)
+secrets.auto.tfvars
+*.secret.tfvars
+
+# Sistema / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
