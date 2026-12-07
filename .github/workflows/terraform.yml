@@ -1,0 +1,60 @@
+name: terraform
+
+on:
+  pull_request:
+    paths: ["**.tf", "envs/**", ".github/workflows/terraform.yml"]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write # OIDC com a AWS (sem chaves estáticas)
+
+jobs:
+  validate-and-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+
+      - name: terraform fmt
+        run: terraform fmt -check -recursive
+
+      - name: terraform validate
+        run: |
+          terraform init -backend=false
+          terraform validate
+
+      # DevSecOps: scan de misconfiguration do IaC (SAST de Terraform)
+      - name: Trivy config scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          format: table
+          exit-code: "0" # mude para "1" para bloquear o pipeline em achados
+
+  plan:
+    needs: validate-and-scan
+    if: github.event_name == 'pull_request' && vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        env: [primary, dr]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: terraform plan (${{ matrix.env }})
+        run: |
+          make init-${{ matrix.env }}
+          terraform plan -var-file=envs/${{ matrix.env }}.tfvars -input=false
