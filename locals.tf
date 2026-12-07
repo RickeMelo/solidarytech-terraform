@@ -11,8 +11,8 @@ locals {
     DRRole      = var.is_dr ? "dr" : "primary"
   }
 
-  azs                 = slice(data.aws_availability_zones.available.names, 0, var.az_count)
-  public_subnets_cidr = [for i in range(var.az_count) : cidrsubnet(var.vpc_cidr, 8, i + 1)]
+  azs                  = slice(data.aws_availability_zones.available.names, 0, var.az_count)
+  public_subnets_cidr  = [for i in range(var.az_count) : cidrsubnet(var.vpc_cidr, 8, i + 1)]
   private_subnets_cidr = [for i in range(var.az_count) : cidrsubnet(var.vpc_cidr, 8, i + 10)]
 
   # Região(ões) para onde a primária replica dados continuamente (somente no stack primário)
