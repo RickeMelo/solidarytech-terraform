@@ -115,3 +115,34 @@ resource "aws_vpc_endpoint" "dynamodb" {
 
   tags = { Name = "${var.name}-dynamodb-endpoint" }
 }
+
+# ------------------------------------------------------------------------------
+# GUARDA DE TEARDOWN
+# Cria um ponto de sincronização entre o cluster e a rede. Ordem do destroy:
+#   Helm -> EKS/RDS -> [esta guarda: limpa LBs/SGs criados pelo Kubernetes] -> IGW/NAT/subnets -> VPC
+# Funciona porque os outputs do módulo dependem da guarda (veja outputs.tf), então tudo que
+# consome a rede é destruído antes dela, e tudo que ela referencia é destruído depois.
+# ------------------------------------------------------------------------------
+resource "terraform_data" "teardown_guard" {
+  input = {
+    vpc_id = aws_vpc.main.id
+    region = data.aws_region.current.name
+    script = "${path.module}/../../scripts/cleanup-k8s-lbs.sh"
+  }
+
+  provisioner "local-exec" {
+    when    = destroy
+    command = "bash ${self.input.script} ${self.input.vpc_id} ${self.input.region}"
+  }
+
+  depends_on = [
+    aws_internet_gateway.main,
+    aws_nat_gateway.main,
+    aws_subnet.public,
+    aws_subnet.private,
+    aws_route_table_association.public,
+    aws_route_table_association.private,
+    aws_vpc_endpoint.s3,
+    aws_vpc_endpoint.dynamodb,
+  ]
+}

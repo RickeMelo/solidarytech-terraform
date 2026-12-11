@@ -5,6 +5,7 @@ resource "helm_release" "ingress_nginx" {
   namespace  = "ingress-nginx"
 
   create_namespace = true
+  timeout          = 900 # o uninstall espera o cloud-controller remover o Load Balancer
 
   set {
     name  = "controller.service.type"
@@ -85,6 +86,7 @@ resource "helm_release" "argo_cd" {
   namespace  = "argocd"
 
   create_namespace = true
+  timeout          = 900
 
   # Rightsizing da plataforma: menos pods = menos nós
   set {
@@ -109,8 +111,9 @@ resource "helm_release" "argocd_apps" {
   values = [yamlencode({
     applications = {
       solidarytech = {
-        namespace = "argocd"
-        project   = "default"
+        namespace  = "argocd"
+        project    = "default"
+        finalizers = ["resources-finalizer.argocd.argoproj.io"]
         source = {
           repoURL        = var.gitops_repo_url
           targetRevision = var.gitops_revision
